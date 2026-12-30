@@ -21,3 +21,7 @@ packages = ["lib/metadata_utils", "src/scripts"]
 [tool.hatch.build.targets.wheel.sources]
 "src" = ""
 "lib" = ""
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
