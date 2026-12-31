@@ -11,13 +11,16 @@ def get_all_hjson_as_obj(directory: Path | str) -> list[Song]:
     p = Path(directory)
     return [(Song(f, allow_incompatible=True)) for f in p.rglob('*.hjson') if f.is_file()]
 
-total_mapping: dict[str, int] = {}
+def get_total(ss: list[Song]):
+    total_mapping: dict[str, int] = {}
+
+    for song in songs:
+        if total_mapping.get(song.Discnumber) is None:
+            total_mapping[song.Discnumber] = 1
+        else:
+            total_mapping[song.Discnumber] += 1
+    return total_mapping
 
 songs = get_all_hjson_as_obj("../../.")
-for song in songs:
-    if total_mapping.get(song.Discnumber) is None:
-        total_mapping[song.Discnumber] = 1
-    else:
-        total_mapping[song.Discnumber] += 1
 
-print(total_mapping)
+print(get_total(songs))
