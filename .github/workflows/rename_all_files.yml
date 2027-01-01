@@ -40,7 +40,8 @@ jobs:
         run: |
           # Find all .hjson files, print them with null terminator (safe for spaces),
           # and pipe them into your script.
-          find . -name "*.hjson" -print0 | xargs -0 uv run python src/scripts/renaming_script.py
+          find . -name '*.hjson' -type f -print0 | sort -z | tr '\0' '\n' > files.txt
+          uv run python src/scripts/renaming_script.py files.txt
 
       # 5. Commit and Push changes if files were renamed
       - name: Commit and Push Changes
