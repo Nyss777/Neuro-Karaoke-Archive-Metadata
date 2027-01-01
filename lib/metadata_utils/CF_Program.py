@@ -1,5 +1,6 @@
 import json
 import logging
+import bisect
 import os
 import re
 import unicodedata
@@ -88,7 +89,6 @@ class Song:
             "ArtistOG",
             "CoverArtist",
             "Version",
-            "Discnumber",
             "GlobalTrack",
             "Comment",
             "Special",
@@ -98,6 +98,8 @@ class Song:
     ALBUM_INITIAL_INDEX_MAPPING : dict[str, int] = {}
 
     ALBUM_TOTALS : dict[str, int] = {}
+
+    ALBUM_UPPER_LIMITS : dict[str, str] = {}
 
     def __init__(self, path: Path | str, allow_incompatible : bool = False, allow_fake_path: bool = False):
         self.path = Path(path)
@@ -109,7 +111,6 @@ class Song:
         self.ArtistOG: str = ''
         self.CoverArtist: str = ''
         self.Version: str = ''
-        self.Discnumber: str = ''
         self.GlobalTrack: int = 0
         self.Comment: str = ''
         self.Special: str = ''
@@ -168,9 +169,39 @@ class Song:
         '''
         offset = Song.ALBUM_INITIAL_INDEX_MAPPING.get(self.Discnumber)
         if offset is None:
-            raise RuntimeError(f"ALBUM_INITIAL_INDEX_MAPPING must be initialized initialize_album_context()")
+            raise RuntimeError("ALBUM_INITIAL_INDEX_MAPPING must be initialized with initialize_album_context()")
 
         return str(self.GlobalTrack - offset + 1)
+
+
+    @property
+    def Discnumber(self) -> str:
+        if not Song.ALBUM_UPPER_LIMITS:
+            raise RuntimeError("ALBUM_UPPER_LIMITS must be initialized with initialize_disc_mapping")
+
+        if self.GlobalTrack <= 148:
+            return self._get_natural_disc()
+        else:
+            return self._get_artificial_disc()
+
+    def _get_artificial_disc(self) -> str:
+        disc_mapping = Song.ALBUM_UPPER_LIMITS.copy()
+        del disc_mapping["2"] # remove disc 2 since there is a date overlap between disc 2 and 3
+
+        keys = list(disc_mapping.keys())
+        bounds = list(disc_mapping.values())
+        i = bisect.bisect_left(bounds, self.Date)  # first upper bound >= date
+
+        if i < len(keys):
+            return keys[i]
+        else:
+            return str(int(keys[-1]) + 1 ) # last disc + 1
+
+    def _get_natural_disc(self) -> str:
+        if self.Date <= Song.ALBUM_UPPER_LIMITS["1"]:
+            return "1"
+        else:
+            return "2"
 
     @property
     def TIT2(self) -> str:
@@ -347,7 +378,11 @@ class Song:
                 break
 
         return latest
-                
+
+    @staticmethod
+    def initialize_album_mapping(upper_limits_file_path : Path) -> None:
+        with open(upper_limits_file_path) as f:
+            Song.ALBUM_UPPER_LIMITS = json.load(f)
 
     @staticmethod
     def initialize_album_context(archive_or_album: list[Song]) -> None:
@@ -498,7 +533,6 @@ class Song:
         directory = self.path.parent.name
         output_location = output_folder / directory / filename
 
-        song_data["Discnumber"] = int(self.Discnumber)
         song_data["Special"] = int(self.Special)
 
         if '.' in self.Version:
