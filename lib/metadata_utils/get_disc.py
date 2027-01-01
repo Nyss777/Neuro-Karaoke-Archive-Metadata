@@ -19,7 +19,7 @@ def divide_discs(undivided_songs: list[Song]):
     natural_discs : list[Song] = []
     artificial_discs : list[Song] = []
     for song in undivided_songs:
-        if song.Date < disc_map["2"] or (song.Date == disc_map["2"] and song.Track_Info[0] == "50"):
+        if song.GlobalTrack <= 148:
             natural_discs.append(song)
         else:
             artificial_discs.append(song)
