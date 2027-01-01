@@ -8,12 +8,12 @@ on:
 
 jobs:
   call-rename:
-    uses: ./.github/workflows/rename_changed_files.yml
+    uses: ./.github/workflows/rename_all_files.yml
     permissions:
       contents: write
 
   call-release:
-    needs: call-rename # Still keeps them sequential!
+    needs: call-rename
     uses: ./.github/workflows/release-zip.yml
     permissions:
       contents: write
