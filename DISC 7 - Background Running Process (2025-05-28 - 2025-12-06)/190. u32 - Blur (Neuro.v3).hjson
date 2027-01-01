@@ -4,7 +4,6 @@
   Artist: u32
   CoverArtist: Neuro
   Version: 3
-  Discnumber: 7
-  Track: 190/252
+  GlobalTrack: 1142
   xxHash: 1bb03e821bd08e7d
 }

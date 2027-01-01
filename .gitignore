@@ -8,6 +8,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache
 
+.github/outputs/*
 
 # Build files
 build/
@@ -22,9 +23,6 @@ dist/
 
 # ignore path config
 *.txt
-
-# Ignore presets
-*.json
 
 # Ignore OS-specific system files
 .DS_Store
