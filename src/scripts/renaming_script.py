@@ -11,6 +11,8 @@ from metadata_utils.CF_Program import Song
 # GitHub Actions usually puts it here relative to the repo root
 INPUT_JSON_PATH = ".github/outputs/all_changed_files.json"
 
+
+
 def get_metadata(hjson_path: Path) -> (dict[str, str | int | float] | None):
     try:
         with open(hjson_path, 'r', encoding='utf-8') as f:
@@ -22,6 +24,12 @@ def get_metadata(hjson_path: Path) -> (dict[str, str | int | float] | None):
 
 def main():
     
+    REPO_ROOT = Path(__file__).resolve().parents[2]
+    upper_limits_path = REPO_ROOT / "disc_upper_limits.json"
+
+    if not upper_limits_path.is_file():
+        raise FileNotFoundError(f"Expected {upper_limits_path} in the repo root")
+
     # 1. Read from the file instead of ENV
     if os.path.exists(INPUT_JSON_PATH):
 
@@ -39,28 +47,25 @@ def main():
 
     else:        
         print(f"No changed files log found at {INPUT_JSON_PATH}")
-        files = sys.argv[1:]
+        with open(sys.argv[1]) as f:
+            files = [line.rstrip("\n") for line in f if line.strip()]
 
     print(f"Processing {len(files)} files...")
 
-    for file_path in files:
+    songs = [Song(file, allow_incompatible=True) for file in files]
 
-        try:
-            song_obj = Song(file_path, allow_incompatible=True)
-        except ValueError as e:
-            print(e)
-            continue
-        
-        song_obj.load_hjson(song_obj.path)
+    Song.initialize_album_mapping(upper_limits_path)
+    Song.initialize_album_context(songs)
+    print(Song.ALBUM_INITIAL_INDEX_MAPPING)
 
-        new_stem = song_obj.filename[:-4] # remove the suffix
+    for song_obj in songs:
+
+        new_stem = song_obj.filename[:-4] # removes the suffix
         new_filepath = song_obj.path.with_stem(new_stem)
         
-        # Skip if name is identical
         if song_obj.path.name == new_filepath.name:
             continue
         
-        # Handle collision (if new filename already exists)
         if new_filepath.exists():
             print(f"Cannot rename: Target {new_filepath.name} already exists.")
             continue
